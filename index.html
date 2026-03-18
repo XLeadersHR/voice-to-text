@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>XLeaders — Voice to Text</title>
+<meta name="description" content="Ứng dụng chuyển đổi giọng nói thành văn bản cho XLeaders Academy CEO."/>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --red:    #C22620;
+  --red-dk: #9B1C17;
+  --red-lt: #FAE8E7;
+  --gold:   #D4AF37;
+  --gold-dk:#A88000;
+  --gold-lt:#FBF3D0;
+  --dark:   #1A1A1A;
+  --gray:   #555;
+  --lgray:  #F4F4F4;
+  --border: #E0E0E0;
+  --white:  #FFFFFF;
+  --ff-h:   'Oswald', Arial, sans-serif;
+  --ff-b:   'Inter', Arial, sans-serif;
+  --green:  #1A7A4A;
+  --green-lt:#E6F5ED;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:var(--ff-b);
+  background:#F7F7F7;
+  color:var(--dark);
+  min-height:100vh;
+}
+
+/* ── HEADER ── */
+.hdr{
+  background:var(--red);
+  padding:0 40px;
+  height:56px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+  box-shadow:0 2px 12px rgba(0,0,0,.25);
+}
+.hdr-logo{
+  font-family:var(--ff-h);font-size:1.1rem;font-weight:700;
+  color:#fff;letter-spacing:.08em;display:flex;align-items:center;gap:10px;
+}
+.hdr-dot{
+  width:8px;height:8px;background:var(--gold);border-radius:50%;
+  animation:pulse 2s infinite;
+}
+.hdr-dot.recording{background:#fff;animation:pulseFast 0.8s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(1.4);}}
+@keyframes pulseFast{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.3;transform:scale(1.6);}}
+.hdr-title{font-size:.82rem;color:rgba(255,255,255,.75);font-family:var(--ff-b);}
+.hdr-date{font-family:var(--ff-h);font-size:.78rem;color:var(--gold);letter-spacing:.06em;}
+
+/* ── HERO ── */
+.hero{
+  background:linear-gradient(135deg,var(--red) 0%,var(--red-dk) 100%);
+  padding:44px 40px 40px;
+  text-align:center;
+  position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(-45deg,transparent,transparent 50px,rgba(255,255,255,.03) 50px,rgba(255,255,255,.03) 100px);
+}
+.hero-label{
+  font-family:var(--ff-h);font-size:.78rem;letter-spacing:.2em;font-weight:600;
+  color:var(--gold);text-transform:uppercase;margin-bottom:12px;
+  position:relative;animation:fadeUp .6s ease both;
+}
+.hero-title{
+  font-family:var(--ff-h);font-size:2.2rem;font-weight:700;
+  color:#fff;line-height:1.15;margin-bottom:8px;
+  position:relative;animation:fadeUp .7s .1s ease both;
+}
+.hero-title span{color:var(--gold);}
+.hero-sub{
+  font-size:.9rem;color:rgba(255,255,255,.75);
+  position:relative;animation:fadeUp .8s .2s ease both;
+  max-width:550px;margin:0 auto 20px;line-height:1.65;
+}
+.hero-pills{
+  display:flex;gap:10px;justify-content:center;flex-wrap:wrap;
+  position:relative;animation:fadeUp .9s .3s ease both;
+}
+.pill{
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);
+  color:#fff;font-family:var(--ff-h);font-size:.72rem;font-weight:500;
+  letter-spacing:.06em;padding:5px 14px;border-radius:20px;
+  backdrop-filter:blur(4px);
+}
+.pill.gold{background:rgba(212,175,55,.2);border-color:rgba(212,175,55,.4);color:var(--gold);}
+
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(22px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+/* ── BROWSER CHECK ── */
+.browser-warn{
+  background:#fff3cd;border:1px solid #ffc107;border-radius:10px;
+  padding:20px 28px;margin:24px auto;max-width:700px;
+  display:flex;align-items:center;gap:14px;
+}
+.browser-warn-icon{font-size:1.8rem;flex-shrink:0;}
+.browser-warn p{font-size:.9rem;color:#856404;line-height:1.5;}
+.browser-warn strong{color:#5a3e00;}
+
+/* ── MAIN ── */
+.main{max-width:800px;margin:0 auto;padding:36px 24px 80px;}
+
+/* ── CARD ── */
+.card{
+  background:#fff;border-radius:12px;padding:28px 32px;
+  box-shadow:0 2px 16px rgba(0,0,0,.07);margin-bottom:20px;
+}
+.card-title{
+  font-family:var(--ff-h);font-size:.75rem;font-weight:600;
+  text-transform:uppercase;letter-spacing:.14em;
+  color:var(--red);margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;
+}
+.card-title .ct-icon{font-size:1rem;}
+
+/* ── LANGUAGE TOGGLE ── */
+.lang-row{
+  display:flex;align-items:center;gap:12px;margin-bottom:20px;
+  flex-wrap:wrap;
+}
+.lang-label{font-size:.82rem;color:var(--gray);font-weight:500;}
+.lang-btn{
+  font-family:var(--ff-h);font-size:.78rem;font-weight:600;letter-spacing:.06em;
+  padding:7px 18px;border-radius:20px;border:2px solid var(--border);
+  background:#fff;color:var(--gray);cursor:pointer;
+  transition:all .2s;
+}
+.lang-btn.active{
+  background:var(--red);color:#fff;border-color:var(--red);
+}
+.lang-btn:hover:not(.active){border-color:var(--red);color:var(--red);}
+
+/* ── CONTROLS ── */
+.controls{
+  display:flex;gap:12px;flex-wrap:wrap;margin-bottom:0;
+}
+.btn{
+  font-family:var(--ff-h);font-size:.85rem;font-weight:600;letter-spacing:.06em;
+  padding:12px 28px;border-radius:8px;border:none;cursor:pointer;
+  display:flex;align-items:center;gap:8px;
+  transition:all .2s;position:relative;overflow:hidden;
+}
+.btn::after{
+  content:'';position:absolute;inset:0;background:rgba(255,255,255,.15);
+  opacity:0;transition:opacity .15s;
+}
+.btn:hover:not(:disabled)::after{opacity:1;}
+.btn:active:not(:disabled){transform:translateY(1px);}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+
+.btn-record{background:var(--red);color:#fff;box-shadow:0 3px 12px rgba(194,38,32,.3);}
+.btn-record:hover:not(:disabled){box-shadow:0 5px 18px rgba(194,38,32,.4);}
+.btn-record.active{background:var(--dark);}
+
+.btn-stop{background:var(--lgray);color:var(--dark);border:2px solid var(--border);}
+.btn-stop:hover:not(:disabled){border-color:var(--dark);}
+
+.btn-clear{background:#fff;color:var(--gray);border:2px solid var(--border);}
+.btn-clear:hover:not(:disabled){border-color:var(--red);color:var(--red);}
+
+/* ── STATUS BAR ── */
+.status-bar{
+  display:flex;gap:0;align-items:stretch;
+  background:var(--dark);border-radius:10px;padding:14px 20px;
+  margin-bottom:20px;gap:24px;flex-wrap:wrap;
+}
+.stat{display:flex;flex-direction:column;align-items:center;min-width:80px;}
+.stat-val{
+  font-family:var(--ff-h);font-size:1.35rem;font-weight:700;color:var(--gold);
+  line-height:1;margin-bottom:4px;
+  transition:transform .15s;
+}
+.stat-val.bump{transform:scale(1.15);}
+.stat-lbl{font-size:.65rem;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.1em;}
+.stat-divider{width:1px;background:rgba(255,255,255,.1);flex-shrink:0;}
+
+.status-indicator{
+  display:flex;align-items:center;gap:8px;margin-left:auto;
+}
+.status-dot{
+  width:10px;height:10px;border-radius:50%;
+  background:var(--gray);transition:background .3s;
+}
+.status-dot.idle{background:rgba(255,255,255,.2);}
+.status-dot.listening{background:#4CAF50;animation:pulseFast .8s infinite;}
+.status-dot.processing{background:var(--gold);animation:pulse 1s infinite;}
+.status-dot.error{background:#ff5252;}
+.status-text{font-size:.78rem;color:rgba(255,255,255,.6);font-family:var(--ff-b);}
+
+/* ── TRANSCRIPT ── */
+.transcript-wrap{position:relative;}
+#transcript{
+  width:100%;min-height:220px;max-height:400px;
+  padding:18px 20px;
+  font-family:var(--ff-b);font-size:.95rem;color:var(--dark);
+  line-height:1.75;
+  border:2px solid var(--border);border-radius:10px;
+  resize:vertical;outline:none;
+  transition:border-color .2s,box-shadow .2s;
+  background:#FAFAFA;
+}
+#transcript:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(194,38,32,.1);}
+#transcript.listening-active{
+  border-color:var(--red);
+  box-shadow:0 0 0 3px rgba(194,38,32,.08);
+  background:#fff;
+}
+.interim-text{
+  position:absolute;bottom:12px;left:20px;right:20px;
+  font-size:.82rem;color:rgba(194,38,32,.6);
+  font-style:italic;pointer-events:none;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* ── ACTION BAR ── */
+.action-bar{
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px;
+}
+.btn-action{
+  font-family:var(--ff-h);font-size:.78rem;font-weight:600;letter-spacing:.06em;
+  padding:9px 20px;border-radius:8px;border:2px solid var(--border);
+  background:#fff;color:var(--dark);cursor:pointer;
+  display:flex;align-items:center;gap:6px;
+  transition:all .2s;
+}
+.btn-action:hover{border-color:var(--red);color:var(--red);}
+.btn-action.gold{border-color:var(--gold);color:var(--gold-dk);}
+.btn-action.gold:hover{background:var(--gold-lt);}
+
+.module-input{
+  background:#fff;border:2px solid var(--border);border-radius:8px;
+  padding:8px 14px;font-family:var(--ff-b);font-size:.85rem;color:var(--dark);
+  outline:none;width:140px;transition:border-color .2s;
+}
+.module-input:focus{border-color:var(--gold);}
+.module-input::placeholder{color:#aaa;font-size:.8rem;}
+.module-label{font-size:.75rem;color:var(--gray);white-space:nowrap;}
+
+/* ── HISTORY ── */
+.history-header{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:16px;
+}
+.history-header h3{
+  font-family:var(--ff-h);font-size:.75rem;font-weight:600;
+  text-transform:uppercase;letter-spacing:.14em;color:var(--gray);
+}
+.btn-clear-hist{
+  font-family:var(--ff-h);font-size:.68rem;font-weight:600;letter-spacing:.06em;
+  padding:5px 12px;border-radius:6px;border:1px solid var(--border);
+  background:#fff;color:var(--gray);cursor:pointer;transition:all .15s;
+}
+.btn-clear-hist:hover{border-color:var(--red);color:var(--red);}
+
+.history-list{display:flex;flex-direction:column;gap:10px;}
+.history-item{
+  background:var(--lgray);border-radius:8px;padding:14px 18px;
+  border-left:3px solid var(--border);cursor:pointer;
+  transition:all .2s;
+}
+.history-item:hover{background:var(--red-lt);border-left-color:var(--red);}
+.hist-meta{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:6px;
+}
+.hist-time{
+  font-family:var(--ff-h);font-size:.7rem;font-weight:600;
+  color:var(--red);letter-spacing:.04em;
+}
+.hist-words{
+  font-size:.7rem;color:var(--gray);
+}
+.hist-preview{
+  font-size:.82rem;color:var(--dark);line-height:1.5;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.hist-empty{
+  text-align:center;padding:28px;
+  font-size:.85rem;color:var(--gray);
+  font-style:italic;
+}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--dark);color:#fff;
+  font-family:var(--ff-h);font-size:.82rem;letter-spacing:.06em;
+  padding:12px 24px;border-radius:8px;
+  opacity:0;transition:all .25s;pointer-events:none;
+  z-index:999;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.success{background:var(--green);}
+.toast.warning{background:#C27020;}
+
+/* ── FOOTER ── */
+footer{
+  background:var(--dark);text-align:center;
+  padding:16px 32px;
+  font-family:var(--ff-h);font-size:.75rem;color:rgba(255,255,255,.4);
+  letter-spacing:.08em;
+  display:flex;justify-content:space-between;align-items:center;
+}
+footer a{color:var(--gold);text-decoration:none;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:600px){
+  .hero{padding:32px 20px 28px;}
+  .hero-title{font-size:1.6rem;}
+  .hdr{padding:0 16px;}
+  .card{padding:20px 18px;}
+  .controls{flex-direction:column;}
+  .btn{width:100%;justify-content:center;}
+  .status-bar{gap:16px;}
+  footer{flex-direction:column;gap:6px;text-align:center;}
+}
+
+/* ── PRINT ── */
+@media print{
+  .hdr,.controls,.action-bar,.history-section,footer,.status-bar{display:none;}
+  body{background:#fff;}
+  #transcript{border:1px solid #ccc;min-height:auto;max-height:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-logo">
+    <span class="hdr-dot" id="hdrDot"></span>
+    XLEADERS ACADEMY
+  </div>
+  <div class="hdr-title">Voice to Text — Ghi chú giọng nói</div>
+  <div class="hdr-date" id="hdrDate"></div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-label">CEO Productivity Tool · XLeaders</div>
+  <h1 class="hero-title">Voice to <span>Text</span></h1>
+  <p class="hero-sub">Nói — Ứng dụng ghi lại. Không gõ phím, không mất ý tưởng.<br>Hỗ trợ Tiếng Việt và Tiếng Anh.</p>
+  <div class="hero-pills">
+    <span class="pill">Tiếng Việt vi-VN</span>
+    <span class="pill">English en-US</span>
+    <span class="pill gold">Local · Không cài đặt</span>
+    <span class="pill">Auto-save</span>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- Browser check banner -->
+  <div class="browser-warn" id="browserWarn" style="display:none;">
+    <div class="browser-warn-icon">⚠️</div>
+    <div>
+      <p><strong>Trình duyệt chưa hỗ trợ Voice Recognition.</strong><br>
+      Vui lòng mở file này bằng <strong>Google Chrome</strong> hoặc <strong>Microsoft Edge</strong> (phiên bản mới nhất) để sử dụng đầy đủ tính năng.</p>
+    </div>
+  </div>
+
+  <!-- CONTROLS CARD -->
+  <div class="card">
+    <div class="card-title"><span class="ct-icon">🎙️</span> Điều khiển</div>
+
+    <!-- Language selector -->
+    <div class="lang-row">
+      <span class="lang-label">Ngôn ngữ:</span>
+      <button class="lang-btn active" id="btnVi" onclick="setLang('vi-VN')">🇻🇳 Tiếng Việt</button>
+      <button class="lang-btn" id="btnEn" onclick="setLang('en-US')">🇺🇸 English</button>
+    </div>
+
+    <!-- Record buttons -->
+    <div class="controls">
+      <button class="btn btn-record" id="btnStart" onclick="startRecording()">
+        <span id="btnStartIcon">🎙️</span>
+        <span id="btnStartText">Bắt đầu ghi</span>
+      </button>
+      <button class="btn btn-stop" id="btnStop" onclick="stopRecording()" disabled>
+        ⏹ Dừng lại
+      </button>
+      <button class="btn btn-clear" id="btnClear" onclick="clearText()">
+        🗑 Xóa nội dung
+      </button>
+    </div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <div class="stat">
+      <div class="stat-val" id="statWords">0</div>
+      <div class="stat-lbl">Từ</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <div class="stat-val" id="statLines">0</div>
+      <div class="stat-lbl">Dòng</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <div class="stat-val" id="statTime">00:00</div>
+      <div class="stat-lbl">Thời gian</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <div class="stat-val" id="statSessions">0</div>
+      <div class="stat-lbl">Sessions</div>
+    </div>
+    <div class="status-indicator">
+      <div class="status-dot idle" id="statusDot"></div>
+      <span class="status-text" id="statusText">Sẵn sàng</span>
+    </div>
+  </div>
+
+  <!-- TRANSCRIPT CARD -->
+  <div class="card">
+    <div class="card-title"><span class="ct-icon">📝</span> Nội dung ghi</div>
+    <div class="transcript-wrap">
+      <textarea id="transcript" placeholder="Nhấn 'Bắt đầu ghi' rồi nói... Nội dung sẽ hiện ra ở đây theo thời gian thực.&#10;&#10;Bạn cũng có thể gõ trực tiếp vào ô này."></textarea>
+      <div class="interim-text" id="interimText"></div>
+    </div>
+
+    <!-- Action bar -->
+    <div class="action-bar">
+      <button class="btn-action" onclick="copyText()" id="btnCopy">📋 Copy</button>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="module-label">Mã module:</span>
+        <input type="text" class="module-input" id="moduleCode" placeholder="VD: HDCL" maxlength="20"/>
+        <button class="btn-action gold" onclick="downloadText()">⬇ Tải về TXT</button>
+      </div>
+      <button class="btn-action" onclick="saveSession()" style="margin-left:auto;">💾 Lưu session</button>
+    </div>
+  </div>
+
+  <!-- HISTORY CARD -->
+  <div class="card history-section">
+    <div class="history-header">
+      <h3>📂 Lịch sử sessions</h3>
+      <button class="btn-clear-hist" onclick="clearHistory()">Xóa lịch sử</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="hist-empty">Chưa có session nào được lưu.<br>Ghi âm xong, nhấn "Lưu session" để lưu lại.</div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- FOOTER -->
+<footer>
+  <span>XLEADERS ACADEMY</span>
+  <span><a href="https://xleaders.vn" target="_blank">xleaders.vn</a></span>
+  <span>Voice to Text Tool · v1.0 · 17/03/2026</span>
+</footer>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────
+let recognition = null;
+let isRecording = false;
+let currentLang = 'vi-VN';
+let timerInterval = null;
+let secondsElapsed = 0;
+let sessions = [];
+
+// ─── Init ─────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Set date
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2,'0');
+  const mm = String(now.getMonth()+1).padStart(2,'0');
+  const yyyy = now.getFullYear();
+  document.getElementById('hdrDate').textContent = `${dd}/${mm}/${yyyy}`;
+
+  // Check browser support
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    document.getElementById('browserWarn').style.display = 'flex';
+    document.getElementById('btnStart').disabled = true;
+  }
+
+  // Load saved data
+  loadSaved();
+  renderHistory();
+
+  // Update stats on textarea change
+  document.getElementById('transcript').addEventListener('input', updateStats);
+});
+
+// ─── Language ─────────────────────────────────────────────────
+function setLang(lang) {
+  currentLang = lang;
+  document.getElementById('btnVi').classList.toggle('active', lang === 'vi-VN');
+  document.getElementById('btnEn').classList.toggle('active', lang === 'en-US');
+  if (recognition) recognition.lang = lang;
+  showToast(lang === 'vi-VN' ? '🇻🇳 Đã chuyển sang Tiếng Việt' : '🇺🇸 Switched to English');
+}
+
+// ─── Recording ────────────────────────────────────────────────
+function startRecording() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) return;
+
+  recognition = new SpeechRecognition();
+  recognition.lang = currentLang;
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    isRecording = true;
+    setStatus('listening');
+    document.getElementById('btnStart').disabled = true;
+    document.getElementById('btnStop').disabled = false;
+    document.getElementById('btnStart').classList.add('active');
+    document.getElementById('btnStartIcon').textContent = '⏺';
+    document.getElementById('btnStartText').textContent = 'Đang ghi...';
+    document.getElementById('hdrDot').classList.add('recording');
+    document.getElementById('transcript').classList.add('listening-active');
+    startTimer();
+    showToast('🎙️ Bắt đầu ghi — nói bình thường', 'success');
+  };
+
+  recognition.onresult = (event) => {
+    const ta = document.getElementById('transcript');
+    let interim = '';
+    let finalNew = '';
+
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const transcript = event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        finalNew += transcript + ' ';
+      } else {
+        interim = transcript;
+      }
+    }
+
+    if (finalNew) {
+      // Append final text, add space if needed
+      const curr = ta.value;
+      if (curr && !curr.endsWith(' ') && !curr.endsWith('\n')) {
+        ta.value = curr + ' ' + finalNew.trimStart();
+      } else {
+        ta.value = curr + finalNew;
+      }
+      updateStats();
+      autoSaveToStorage();
+      // auto-scroll
+      ta.scrollTop = ta.scrollHeight;
+    }
+    document.getElementById('interimText').textContent = interim ? `✦ ${interim}` : '';
+    setStatus('listening');
+  };
+
+  recognition.onerror = (event) => {
+    const msg = {
+      'no-speech': 'Không nghe thấy giọng nói — thử nói to hơn',
+      'audio-capture': 'Không tìm thấy microphone',
+      'not-allowed': 'Cần cấp quyền microphone — kiểm tra cài đặt trình duyệt',
+      'network': 'Lỗi kết nối internet — kiểm tra mạng'
+    }[event.error] || `Lỗi: ${event.error}`;
+    showToast('⚠️ ' + msg, 'warning');
+    if (event.error === 'no-speech') return; // Don't stop on no-speech
+    stopRecording();
+    setStatus('error');
+  };
+
+  recognition.onend = () => {
+    document.getElementById('interimText').textContent = '';
+    if (isRecording) {
+      // Auto-restart for continuous recording
+      try { recognition.start(); } catch(e) {}
+    } else {
+      resetUI();
+    }
+  };
+
+  try {
+    recognition.start();
+  } catch(e) {
+    showToast('⚠️ Không thể bắt đầu ghi âm', 'warning');
+  }
+}
+
+function stopRecording() {
+  isRecording = false;
+  if (recognition) {
+    recognition.stop();
+    recognition = null;
+  }
+  stopTimer();
+  setStatus('idle');
+  resetUI();
+  showToast('⏹ Đã dừng ghi — nội dung đã được lưu', 'success');
+}
+
+function resetUI() {
+  document.getElementById('btnStart').disabled = false;
+  document.getElementById('btnStop').disabled = true;
+  document.getElementById('btnStart').classList.remove('active');
+  document.getElementById('btnStartIcon').textContent = '🎙️';
+  document.getElementById('btnStartText').textContent = 'Bắt đầu ghi';
+  document.getElementById('hdrDot').classList.remove('recording');
+  document.getElementById('transcript').classList.remove('listening-active');
+  document.getElementById('interimText').textContent = '';
+}
+
+// ─── Status ───────────────────────────────────────────────────
+function setStatus(state) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  dot.className = 'status-dot ' + state;
+  const labels = {
+    idle: 'Sẵn sàng',
+    listening: 'Đang nghe...',
+    processing: 'Đang xử lý...',
+    error: 'Có lỗi xảy ra'
+  };
+  txt.textContent = labels[state] || state;
+}
+
+// ─── Timer ────────────────────────────────────────────────────
+function startTimer() {
+  secondsElapsed = 0;
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    secondsElapsed++;
+    const m = String(Math.floor(secondsElapsed/60)).padStart(2,'0');
+    const s = String(secondsElapsed%60).padStart(2,'0');
+    document.getElementById('statTime').textContent = `${m}:${s}`;
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+}
+
+// ─── Stats ────────────────────────────────────────────────────
+function updateStats() {
+  const text = document.getElementById('transcript').value.trim();
+  const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+  const lines = text ? text.split('\n').filter(l => l.trim()).length : 0;
+
+  const wEl = document.getElementById('statWords');
+  const lEl = document.getElementById('statLines');
+  wEl.textContent = words;
+  lEl.textContent = lines;
+
+  // Bump animation
+  wEl.classList.remove('bump');
+  void wEl.offsetWidth;
+  wEl.classList.add('bump');
+  setTimeout(() => wEl.classList.remove('bump'), 150);
+}
+
+// ─── Actions ──────────────────────────────────────────────────
+function clearText() {
+  const ta = document.getElementById('transcript');
+  if (!ta.value.trim()) return;
+  if (confirm('Xóa toàn bộ nội dung hiện tại?')) {
+    ta.value = '';
+    secondsElapsed = 0;
+    document.getElementById('statTime').textContent = '00:00';
+    updateStats();
+    localStorage.removeItem('xld_voice_draft');
+    showToast('🗑 Đã xóa nội dung');
+  }
+}
+
+function copyText() {
+  const text = document.getElementById('transcript').value.trim();
+  if (!text) { showToast('⚠️ Không có nội dung để copy', 'warning'); return; }
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('📋 Đã copy vào clipboard!', 'success');
+    const btn = document.getElementById('btnCopy');
+    btn.textContent = '✅ Đã copy!';
+    setTimeout(() => { btn.innerHTML = '📋 Copy'; }, 2000);
+  }).catch(() => {
+    // Fallback
+    const ta = document.getElementById('transcript');
+    ta.select();
+    document.execCommand('copy');
+    showToast('📋 Đã copy!', 'success');
+  });
+}
+
+function downloadText() {
+  const text = document.getElementById('transcript').value.trim();
+  if (!text) { showToast('⚠️ Không có nội dung để tải về', 'warning'); return; }
+
+  const moduleCode = document.getElementById('moduleCode').value.trim().toUpperCase() || 'MODULE';
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const filename = `${yyyy}_XLD_${moduleCode}_VoiceNote.txt`;
+
+  // Add header to file
+  const header = `XLeaders Academy — Voice Note\n${'='.repeat(40)}\nModule: ${moduleCode}\nNgày: ${now.toLocaleDateString('vi-VN')} ${now.toLocaleTimeString('vi-VN')}\nNgôn ngữ: ${currentLang === 'vi-VN' ? 'Tiếng Việt' : 'English'}\n${'='.repeat(40)}\n\n`;
+
+  const blob = new Blob([header + text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`⬇ Đã tải: ${filename}`, 'success');
+}
+
+// ─── Sessions ─────────────────────────────────────────────────
+function saveSession() {
+  const text = document.getElementById('transcript').value.trim();
+  if (!text) { showToast('⚠️ Không có nội dung để lưu', 'warning'); return; }
+
+  const session = {
+    id: Date.now(),
+    time: new Date().toLocaleString('vi-VN'),
+    lang: currentLang,
+    text: text,
+    words: text.split(/\s+/).filter(Boolean).length
+  };
+
+  sessions.unshift(session);
+  if (sessions.length > 10) sessions = sessions.slice(0, 10);
+  localStorage.setItem('xld_voice_sessions', JSON.stringify(sessions));
+  document.getElementById('statSessions').textContent = sessions.length;
+  renderHistory();
+  showToast('💾 Đã lưu session!', 'success');
+}
+
+function loadSession(id) {
+  const s = sessions.find(x => x.id === id);
+  if (!s) return;
+  if (document.getElementById('transcript').value.trim() &&
+      !confirm('Tải session này sẽ thay thế nội dung hiện tại. Tiếp tục?')) return;
+  document.getElementById('transcript').value = s.text;
+  updateStats();
+  showToast('📂 Đã tải session');
+}
+
+function clearHistory() {
+  if (!sessions.length) return;
+  if (!confirm('Xóa toàn bộ lịch sử sessions?')) return;
+  sessions = [];
+  localStorage.removeItem('xld_voice_sessions');
+  document.getElementById('statSessions').textContent = 0;
+  renderHistory();
+  showToast('🗑 Đã xóa lịch sử');
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (!sessions.length) {
+    list.innerHTML = '<div class="hist-empty">Chưa có session nào được lưu.<br>Ghi âm xong, nhấn "Lưu session" để lưu lại.</div>';
+    return;
+  }
+  list.innerHTML = sessions.map(s => `
+    <div class="history-item" onclick="loadSession(${s.id})">
+      <div class="hist-meta">
+        <span class="hist-time">${s.time}</span>
+        <span class="hist-words">${s.words} từ · ${s.lang === 'vi-VN' ? '🇻🇳' : '🇺🇸'}</span>
+      </div>
+      <div class="hist-preview">${escapeHtml(s.text)}</div>
+    </div>
+  `).join('');
+}
+
+// ─── Local Storage ────────────────────────────────────────────
+function autoSaveToStorage() {
+  localStorage.setItem('xld_voice_draft', document.getElementById('transcript').value);
+}
+
+function loadSaved() {
+  const draft = localStorage.getItem('xld_voice_draft');
+  if (draft) document.getElementById('transcript').value = draft;
+
+  const raw = localStorage.getItem('xld_voice_sessions');
+  if (raw) {
+    try { sessions = JSON.parse(raw); } catch(e) { sessions = []; }
+  }
+  document.getElementById('statSessions').textContent = sessions.length;
+  updateStats();
+}
+
+// ─── Helpers ──────────────────────────────────────────────────
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' ' + type : '');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.className = 'toast'; }, 2800);
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ─── Keyboard shortcut ────────────────────────────────────────
+document.addEventListener('keydown', (e) => {
+  // Ctrl+Shift+R = Start/Stop recording
+  if (e.ctrlKey && e.shiftKey && e.key === 'R') {
+    e.preventDefault();
+    isRecording ? stopRecording() : startRecording();
+  }
+  // Ctrl+Shift+C = Copy
+  if (e.ctrlKey && e.shiftKey && e.key === 'C') {
+    e.preventDefault();
+    copyText();
+  }
+});
+</script>
+
+</body>
+</html>
